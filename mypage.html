@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이페이지</title>
+  <script>
+    // Supabase 설정
+    const SUPABASE_URL = "https://siieikywihmxwzxpquwb.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_U9mwjY9HXTNY2NfkIkxeaw_OYvsp0Ri";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<!-- 로그인 확인 전까지 화면을 숨김 -->
+<body hidden>
+  <header class="site-header">
+    <a href="index.html" class="logo" aria-label="홈으로">
+      <span class="logo-mark">P</span>
+      <span>MY PORTFOLIO</span>
+    </a>
+    <nav class="site-nav">
+      <a href="index.html">홈</a>
+      <a href="mypage.html" aria-current="page">마이페이지</a>
+      <a href="login.html" class="logout-link">로그아웃</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>마이페이지</h1>
+    <section class="profile-card">
+      <p class="profile-name" id="profile-name"></p>
+      <p class="profile-meta" id="profile-email"></p>
+      <p class="profile-meta">가입일 <span id="profile-joined"></span></p>
+    </section>
+    <button type="button" class="button button-outline logout-link">로그아웃</button>
+  </main>
+
+  <script>
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // 날짜를 연-월-일(YYYY-MM-DD)로
+    function formatDate(value) {
+      const d = new Date(value);
+      const pad = (n) => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+
+    // 로그인 안 되어 있으면 내용은 보여주지 않고 바로 login.html로 이동
+    client.auth.getSession().then(({ data }) => {
+      if (!data.session) {
+        location.replace("login.html");
+        return;
+      }
+      const user = data.session.user;
+      document.getElementById("profile-name").textContent =
+        (user.user_metadata && user.user_metadata.name) || "이름 없음";
+      document.getElementById("profile-email").textContent = user.email;
+      document.getElementById("profile-joined").textContent = formatDate(user.created_at);
+      document.body.hidden = false;
+    }).catch(() => {
+      location.replace("login.html");
+    });
+
+    // 로그아웃: 메뉴의 링크와 화면의 버튼 둘 다
+    document.querySelectorAll(".logout-link").forEach((el) => {
+      el.addEventListener("click", async (event) => {
+        event.preventDefault();
+        await client.auth.signOut();
+        location.href = "login.html";
+      });
+    });
+  </script>
+</body>
+</html>

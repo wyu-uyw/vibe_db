@@ -10,29 +10,41 @@
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_U9mwjY9HXTNY2NfkIkxeaw_OYvsp0Ri";
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body hidden>
-  <h1 id="title">로그인</h1>
-  <form id="auth-form">
-    <p id="name-field" hidden>
-      <label for="name">이름</label><br>
-      <input type="text" id="name" autocomplete="name">
-    </p>
-    <p>
-      <label for="email">이메일</label><br>
-      <input type="email" id="email" required autocomplete="email">
-    </p>
-    <p>
-      <label for="password">비밀번호</label><br>
-      <input type="password" id="password" required autocomplete="current-password">
-    </p>
-    <button type="submit" id="submit-button">로그인</button>
-  </form>
-  <p id="result"></p>
-  <p>
-    <span id="switch-text">계정이 없나요?</span>
-    <a href="#" id="switch-link">회원가입</a>
-  </p>
+  <header class="site-header">
+    <a href="index.html" class="logo" aria-label="홈으로">
+      <span class="logo-mark">P</span>
+      <span>MY PORTFOLIO</span>
+    </a>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card">
+      <h1 id="title">로그인</h1>
+      <form id="auth-form">
+        <p class="field" id="name-field" hidden>
+          <label for="name">이름</label>
+          <input type="text" id="name" autocomplete="name">
+        </p>
+        <p class="field">
+          <label for="email">이메일</label>
+          <input type="email" id="email" required autocomplete="email">
+        </p>
+        <p class="field">
+          <label for="password">비밀번호</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </p>
+        <p class="result" id="result" role="alert"></p>
+        <button type="submit" class="button" id="submit-button">로그인</button>
+      </form>
+      <p class="switch">
+        <span id="switch-text">계정이 없나요?</span>
+        <a href="#" id="switch-link">회원가입</a>
+      </p>
+    </section>
+  </main>
 
   <script>
     const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -79,7 +91,13 @@
         switchLink.textContent = "로그인";
         document.title = "회원가입";
       }
-      result.textContent = "";
+      showMessage("");
+    }
+
+    // 결과 문구 표시: type은 "error" 또는 "info"
+    function showMessage(text, type = "info") {
+      result.textContent = text;
+      result.className = "result result-" + type;
     }
 
     switchLink.addEventListener("click", (event) => {
@@ -105,36 +123,36 @@
       const password = passwordInput.value;
 
       if (mode === "login") {
-        result.textContent = "로그인 중...";
+        showMessage("로그인 중...");
         const { error } = await client.auth.signInWithPassword({ email, password });
         if (error) {
-          result.textContent = toKoreanError(error);
+          showMessage(toKoreanError(error), "error");
         } else {
           location.href = "index.html";
         }
       } else {
         const name = nameInput.value.trim();
         if (!name) {
-          result.textContent = "이름을 입력해주세요";
+          showMessage("이름을 입력해주세요", "error");
           nameInput.focus();
           return;
         }
-        result.textContent = "가입 중...";
+        showMessage("가입 중...");
         const { data, error } = await client.auth.signUp({
           email,
           password,
           options: { data: { name } }
         });
         if (error) {
-          result.textContent = toKoreanError(error);
+          showMessage(toKoreanError(error), "error");
         } else if (data.user && data.user.identities && data.user.identities.length === 0) {
           // 이메일 인증이 켜져 있으면 이미 가입된 이메일도 오류 없이 돌아오고, identities가 비어 있음
-          result.textContent = "이미 가입된 이메일이에요";
+          showMessage("이미 가입된 이메일이에요", "error");
         } else if (data.session) {
           location.href = "index.html";
         } else {
           // 이메일 인증이 켜져 있으면 가입 직후에는 로그인 상태가 아님
-          result.textContent = "가입 성공. 메일함에서 인증 링크를 누른 뒤 로그인해주세요.";
+          showMessage("가입 성공. 메일함에서 인증 링크를 누른 뒤 로그인해주세요.");
         }
       }
     });
