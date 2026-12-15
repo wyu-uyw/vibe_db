@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인</title>
+  <script>
+    // Supabase 설정
+    const SUPABASE_URL = "https://siieikywihmxwzxpquwb.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_U9mwjY9HXTNY2NfkIkxeaw_OYvsp0Ri";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <h1 id="title">로그인</h1>
+  <form id="auth-form">
+    <p>
+      <label for="email">이메일</label><br>
+      <input type="email" id="email" required autocomplete="email">
+    </p>
+    <p>
+      <label for="password">비밀번호</label><br>
+      <input type="password" id="password" required autocomplete="current-password">
+    </p>
+    <button type="submit" id="submit-button">로그인</button>
+  </form>
+  <p id="result"></p>
+  <p>
+    <span id="switch-text">계정이 없나요?</span>
+    <a href="#" id="switch-link">회원가입</a>
+  </p>
+
+  <script>
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("auth-form");
+    const title = document.getElementById("title");
+    const submitButton = document.getElementById("submit-button");
+    const passwordInput = document.getElementById("password");
+    const switchText = document.getElementById("switch-text");
+    const switchLink = document.getElementById("switch-link");
+    const result = document.getElementById("result");
+
+    // "login" 또는 "signup"
+    let mode = "login";
+
+    function render() {
+      if (mode === "login") {
+        title.textContent = "로그인";
+        submitButton.textContent = "로그인";
+        passwordInput.autocomplete = "current-password";
+        switchText.textContent = "계정이 없나요?";
+        switchLink.textContent = "회원가입";
+        document.title = "로그인";
+      } else {
+        title.textContent = "회원가입";
+        submitButton.textContent = "회원가입";
+        passwordInput.autocomplete = "new-password";
+        switchText.textContent = "이미 계정이 있나요?";
+        switchLink.textContent = "로그인";
+        document.title = "회원가입";
+      }
+      result.textContent = "";
+    }
+
+    switchLink.addEventListener("click", (event) => {
+      event.preventDefault();
+      mode = mode === "login" ? "signup" : "login";
+      render();
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.getElementById("email").value;
+      const password = passwordInput.value;
+
+      if (mode === "login") {
+        result.textContent = "로그인 중...";
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        result.textContent = error ? "오류: " + error.message : "로그인 성공";
+      } else {
+        result.textContent = "가입 중...";
+        const { error } = await client.auth.signUp({ email, password });
+        result.textContent = error ? "오류: " + error.message : "가입 성공";
+      }
+    });
+  </script>
+</body>
+</html>
