@@ -11,9 +11,13 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body hidden>
   <h1 id="title">로그인</h1>
   <form id="auth-form">
+    <p id="name-field" hidden>
+      <label for="name">이름</label><br>
+      <input type="text" id="name" autocomplete="name">
+    </p>
     <p>
       <label for="email">이메일</label><br>
       <input type="email" id="email" required autocomplete="email">
@@ -32,10 +36,24 @@
 
   <script>
     const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // 이미 로그인되어 있으면 화면을 보여주지 않고 바로 index.html로 이동
+    client.auth.getSession().then(({ data }) => {
+      if (data.session) {
+        location.replace("index.html");
+      } else {
+        document.body.hidden = false;
+      }
+    }).catch(() => {
+      document.body.hidden = false;
+    });
+
     const form = document.getElementById("auth-form");
     const title = document.getElementById("title");
     const submitButton = document.getElementById("submit-button");
     const passwordInput = document.getElementById("password");
+    const nameField = document.getElementById("name-field");
+    const nameInput = document.getElementById("name");
     const switchText = document.getElementById("switch-text");
     const switchLink = document.getElementById("switch-link");
     const result = document.getElementById("result");
@@ -48,6 +66,7 @@
         title.textContent = "로그인";
         submitButton.textContent = "로그인";
         passwordInput.autocomplete = "current-password";
+        nameField.hidden = true;
         switchText.textContent = "계정이 없나요?";
         switchLink.textContent = "회원가입";
         document.title = "로그인";
@@ -55,6 +74,7 @@
         title.textContent = "회원가입";
         submitButton.textContent = "회원가입";
         passwordInput.autocomplete = "new-password";
+        nameField.hidden = false;
         switchText.textContent = "이미 계정이 있나요?";
         switchLink.textContent = "로그인";
         document.title = "회원가입";
@@ -68,6 +88,17 @@
       render();
     });
 
+    // Supabase 오류를 한국어 문구로 바꾸기
+    function toKoreanError(error) {
+      if (error.code === "user_already_exists" || error.code === "email_exists") {
+        return "이미 가입된 이메일이에요";
+      }
+      if (error.code === "invalid_credentials") {
+        return "이메일이나 비밀번호가 맞지 않아요";
+      }
+      return "실패했어요: " + error.message;
+    }
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const email = document.getElementById("email").value;
@@ -76,11 +107,35 @@
       if (mode === "login") {
         result.textContent = "로그인 중...";
         const { error } = await client.auth.signInWithPassword({ email, password });
-        result.textContent = error ? "오류: " + error.message : "로그인 성공";
+        if (error) {
+          result.textContent = toKoreanError(error);
+        } else {
+          location.href = "index.html";
+        }
       } else {
+        const name = nameInput.value.trim();
+        if (!name) {
+          result.textContent = "이름을 입력해주세요";
+          nameInput.focus();
+          return;
+        }
         result.textContent = "가입 중...";
-        const { error } = await client.auth.signUp({ email, password });
-        result.textContent = error ? "오류: " + error.message : "가입 성공";
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { data: { name } }
+        });
+        if (error) {
+          result.textContent = toKoreanError(error);
+        } else if (data.user && data.user.identities && data.user.identities.length === 0) {
+          // 이메일 인증이 켜져 있으면 이미 가입된 이메일도 오류 없이 돌아오고, identities가 비어 있음
+          result.textContent = "이미 가입된 이메일이에요";
+        } else if (data.session) {
+          location.href = "index.html";
+        } else {
+          // 이메일 인증이 켜져 있으면 가입 직후에는 로그인 상태가 아님
+          result.textContent = "가입 성공. 메일함에서 인증 링크를 누른 뒤 로그인해주세요.";
+        }
       }
     });
   </script>

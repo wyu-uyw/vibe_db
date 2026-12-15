@@ -4,14 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>내 포트폴리오</title>
+  <script>
+    // Supabase 설정
+    const SUPABASE_URL = "https://siieikywihmxwzxpquwb.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_U9mwjY9HXTNY2NfkIkxeaw_OYvsp0Ri";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header>
     <h1>내 포트폴리오</h1>
     <nav>
       <a href="index.html">홈</a>
-      <a href="login.html">로그인</a>
+      <a href="login.html" id="auth-link">로그인</a>
     </nav>
   </header>
+
+  <script>
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const authLink = document.getElementById("auth-link");
+
+    // 로그인 상태면 "로그아웃"으로 바꾸고, 누르면 로그아웃 후 login.html로 이동
+    client.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+      authLink.textContent = "로그아웃";
+      authLink.addEventListener("click", async (event) => {
+        event.preventDefault();
+        await client.auth.signOut();
+        location.href = "login.html";
+      });
+    });
+  </script>
 </body>
 </html>
